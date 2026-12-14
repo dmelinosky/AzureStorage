@@ -61,16 +61,32 @@ If you register Azure clients with `AddAzureClients` from [Microsoft.Extensions.
                     ctx.GetService<ILogger<TableAccess<OtherThing>>>()));
 ```
 
+### Results instead of exceptions
+
+Every `ITableAccess<T>` method returns a result instead of throwing when table storage returns an error. The results are C# 15 unions, so a `switch` over them is checked for missing cases by the compiler:
+
+- `Result` (for `AddAsync`, `InsertOrReplaceAsync` and `DeleteAsync`) holds `Success`, `NotFound` or `StorageFailure`.
+- `Result<T>` (for `GetSingleAsync`, `FindFirstRowWithPropertyAsync`, `FindAllByPartitionKeyAsync` and `FindAllByRowKeyAsync`) holds the value, `NotFound` or `StorageFailure`.
+
+`StorageFailure` carries the HTTP status and message from table storage. `NotFound` carries the keys that were looked up. Both results also have `IsSuccess` and `Match`, and `Result<T>` has `TryGetValue`.
+
 ### Adding Data
 
-Add data to the table by using the `AddAsync` method.
+Add data to the table by using the `AddAsync` method. It returns `Success` if the entity was added, or `StorageFailure` with the HTTP status (for example 409 when the entity already exists).
 
 #### Example
 
 ```c#
             Thing aThing = new Thing { PartitionKey = "things", RowKey = "1", Name = "Hello" };
 
-            await tableAccess.AddAsync(aThing);
+            Result result = await tableAccess.AddAsync(aThing);
+
+            string outcome = result switch
+            {
+                Success => "Added",
+                NotFound => "Not found", // AddAsync doesn't return this, but the switch must cover every case.
+                StorageFailure failure => $"Failed with status {failure.Status}",
+            };
 ```
 
 ### Updating Data
@@ -82,30 +98,37 @@ Update an entity's properties and then call the `InsertOrReplaceAsync` method.
 ```c#
             aThing.Name = "Hello World";
 
-            await tableAccess.InsertOrReplaceAsync(aThing);
+            Result result = await tableAccess.InsertOrReplaceAsync(aThing);
 ```
 
 ### Deleting Data
 
-To delete an entity from the table, call the `DeleteAsync` method.
+To delete an entity from the table, call the `DeleteAsync` method. Deleting an entity that doesn't exist returns `Success`.
 
 #### Example
 
 ```c#
-            await tableAccess.DeleteAsync(readThing);
+            Result result = await tableAccess.DeleteAsync(readThing);
 ```
 
 ### Query Data
 
-The library supports `GetSingleAsync` (partition key + row key), `FindAllByPartitionKey`, `FindAllByRowKey`, and `FindFirstRowWithProperty` (row key + a property name/value).
+The library supports `GetSingleAsync` (partition key + row key), `FindAllByPartitionKeyAsync`, `FindAllByRowKeyAsync`, and `FindFirstRowWithPropertyAsync` (row key + a property name/value). Every method also takes an optional `CancellationToken`.
 
-To Query for an entity, supply the partition key and row key to the `GetSingleAsync` method.
+To Query for an entity, supply the partition key and row key to the `GetSingleAsync` method. It returns `NotFound` if there's no entity with those keys.
 
 #### Example
 
 ```C#
-            var readThing = await tableAccess.GetSingleAsync("things", "1");
+            Result<Thing> result = await tableAccess.GetSingleAsync("things", "1");
+
+            if (result.TryGetValue(out Thing? readThing))
+            {
+                Console.WriteLine(readThing.Name);
+            }
 ```
+
+The `FindAll...Async` methods return a `Result<IReadOnlyCollection<T>>`, which holds an empty collection when nothing matches.
 
 ---
 
@@ -116,7 +139,7 @@ dotnet build AzureStorage.slnx
 dotnet test --solution AzureStorage.slnx
 ```
 
-The tests are integration tests written with [TUnit](https://tunit.dev). They use, in order of preference, a `StorageConnectionString` setting, `AccountName` + `AccountKey` user secrets, or the local [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) emulator:
+The tests are written with [TUnit](https://tunit.dev). `tests/Gobie74.AzureStorage.Tests` holds unit tests that need nothing else. `tests/Gobie74.AzureStorage.IntegrationTests` holds integration tests that use, in order of preference, a `StorageConnectionString` setting, `AccountName` + `AccountKey` user secrets, or the local [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) emulator:
 
 ```sh
 docker run -p 10002:10002 mcr.microsoft.com/azure-storage/azurite azurite-table --tableHost 0.0.0.0
@@ -124,7 +147,7 @@ docker run -p 10002:10002 mcr.microsoft.com/azure-storage/azurite azurite-table 
 
 ## Releasing
 
-Pushes to `master` (merged PRs) are published to [nuget.org](https://www.nuget.org/packages/gobie74.azurestorage/) by the `publish` job in `.github/workflows/build.yml`, using NuGet Trusted Publishing (no API key is stored in GitHub). To release, bump `<Version>` and `<PackageReleaseNotes>` in `src/Gobie74.AzureStorage.csproj` in your PR; merges that don't change the version are skipped. Each published version also gets a `v<version>` tag and a GitHub release with the package attached.
+Pushes to `master` (merged PRs) are published to [nuget.org](https://www.nuget.org/packages/gobie74.azurestorage/) by the `publish` job in `.github/workflows/build.yml`, using NuGet Trusted Publishing (no API key is stored in GitHub). To release, bump `<Version>` and `<PackageReleaseNotes>` in `src/Gobie74.AzureStorage/Gobie74.AzureStorage.csproj` in your PR; merges that don't change the version are skipped. Each published version also gets a `v<version>` tag and a GitHub release with the package attached.
 
 ---
 

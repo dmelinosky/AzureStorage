@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Build">
+    <RootNamespace>Gobie74.AzureStorage</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Description>Azure Table Storage helper library</Description>
+    <PackageProjectUrl>https://github.com/dmelinosky/AzureStorage</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/dmelinosky/AzureStorage</RepositoryUrl>
+    <Version>3.0.0</Version>
+    <Authors>Gobie74</Authors>
+    <PackageReleaseNotes>Breaking release. Targets .NET 11 and C# 15. Every ITableAccess method now returns a result instead of throwing: AddAsync, InsertOrReplaceAsync and DeleteAsync return Result (Success, NotFound or StorageFailure), and the get and find methods return the generic Result of T (the value, NotFound or StorageFailure). Both are C# 15 unions, so a switch over them is checked for missing cases. StorageException and NotFoundException are removed: table storage errors are returned as StorageFailure with the HTTP status, and missing entities as NotFound. FindFirstRowWithProperty, FindAllByPartitionKey and FindAllByRowKey are renamed with the Async suffix, the protected CreateIfNotExists is renamed CreateIfNotExistsAsync and returns Result, and every async method takes an optional CancellationToken. Nullable reference types are enabled, so parameters and results are annotated. TableAccess constructors are marked RequiresUnreferencedCode and RequiresDynamicCode, because Azure.Data.Tables does not support trimming or native AOT. Dispose no longer sets TableClient to null.</PackageReleaseNotes>
+    <PackageDescription>Azure Table Storage helper library</PackageDescription>
+    <PackageTags>Azure;Storage;Table;Gobie74</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Data.Tables" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

@@ -50,7 +50,7 @@ jobs:
           --report-trx --results-directory ${{ github.workspace }}/artifacts/TestResults
 
       - name: Pack
-        run: dotnet pack src/Gobie74.AzureStorage.csproj -c $BUILD_CONFIGURATION --no-build -o ${{ github.workspace }}/artifacts/packages
+        run: dotnet pack src/Gobie74.AzureStorage/Gobie74.AzureStorage.csproj -c $BUILD_CONFIGURATION --no-build -o ${{ github.workspace }}/artifacts/packages
 
       - name: Upload artifacts
         if: always()

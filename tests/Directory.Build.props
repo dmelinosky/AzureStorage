@@ -1,0 +1,18 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- TUnit.Mocks needs C# 14 or later. The root Directory.Build.props sets C# 15, which the Result unions need. -->
+    <!-- Test names use underscores between words (see unit-testing.md). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- Test classes and methods aren't XML-documented: their sentence-style names say what each test checks (see unit-testing.md). -->
+    <NoWarn>$(NoWarn);SA1600;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="TUnit.Mocks" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>
